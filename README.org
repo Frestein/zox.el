@@ -41,6 +41,8 @@ Doom Emacs:
 - =zox-list= :: Show all paths with scores in a buffer.
 - =zox-open-with= :: Helper used to build custom commands.
 
+Commands that select a path show zoxide scores and keep the score order.
+
 * Customization
 
 - =zox-executable= :: Path to the zoxide binary.
