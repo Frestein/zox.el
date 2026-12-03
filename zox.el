@@ -34,6 +34,7 @@
 ;;; Code:
 
 (require 'subr-x)
+(require 'cl-lib)
 
 (define-error 'zox-error "Zoxide error")
 
@@ -148,6 +149,27 @@ The entries are sorted by score, like the output of `zoxide query -s -l'."
           (apply #'zox-query queries)))
 
 ;;;###autoload
+(defun zox-select (&rest queries)
+  "Select a path matching QUERIES, showing zoxide scores.
+The completion order follows the score order from `zox-query'."
+  (let* ((entries (apply #'zox-query queries))
+         (paths (mapcar #'car entries))
+         (col (+ 2 (or (cl-loop for path in paths
+                                maximize (string-width path))
+                       0)))
+         (completion-extra-properties
+          `(:annotation-function
+            ,(lambda (candidate)
+               (concat
+                (propertize " " 'display `(space :align-to (+ left ,col)))
+                (or (cdr (assoc candidate entries)) "")))
+            :display-sort-function #'identity))
+         (choice (completing-read "Zoxide: " paths nil t)))
+    (if (string-empty-p choice)
+        (user-error "No path selected")
+      (file-name-as-directory choice))))
+
+;;;###autoload
 (defun zox-open-with (query callback &optional noninteractive-p)
   "Search QUERY and run CALLBACK on the selected path.
 
@@ -155,16 +177,11 @@ If QUERY is nil, search the whole database.  With NONINTERACTIVE-P,
 CALLBACK is called directly with the selected path as its first argument.
 Otherwise interactive commands are called via `call-interactively' with
 `default-directory' bound to the selected path."
-  (let* ((results (if query
-                      (zox-paths query)
-                    (zox-paths)))
-         (default-directory (completing-read "Zoxide: " results nil t)))
-    (unless (and (stringp default-directory)
-                 (not (string-empty-p default-directory)))
-      (user-error "No path selected"))
+  (let ((selected (apply #'zox-select (if query (list query) nil))))
     (if (and (not noninteractive-p) (commandp callback))
-        (call-interactively callback)
-      (funcall callback default-directory))))
+        (let ((default-directory selected))
+          (call-interactively callback))
+      (funcall callback selected))))
 
 ;;;###autoload
 (defun zox-find-file (&optional query)

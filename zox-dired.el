@@ -35,7 +35,7 @@
 (defun zox-dired-jump (&optional query)
   "Open Dired in a directory from zoxide, optionally filtered by QUERY."
   (interactive)
-  (zox-open-with query (lambda (directory) (dired directory)) t))
+  (dired (apply #'zox-select (if query (list query) nil))))
 
 ;;;###autoload
 (defun zox-dired-add ()

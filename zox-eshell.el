@@ -31,7 +31,6 @@
 (require 'zox)
 (require 'em-dirs)
 (require 'pcomplete)
-(require 'cl-lib)
 
 (defun zox-eshell--add-to-database (path)
   "Add PATH to the zoxide database."
@@ -44,23 +43,7 @@
   "Change directory with interactive zoxide selection, sorted by score.
 The whole database is used when TARGETS is nil."
   (condition-case err
-      (let ((entries (apply #'zox-query targets)))
-        (if (null entries)
-            (user-error "Zoxide: no match found")
-          (let* ((col (+ 10 (cl-loop for (path . _) in entries
-                                     maximize (string-width path))))
-                 (completion-extra-properties
-                  `(:annotation-function
-                    ,(lambda (candidate)
-                       (concat
-                        (propertize " " 'display `(space :align-to (+ left ,col)))
-                        (or (cdr (assoc candidate entries)) "")))))
-                 (choice (completing-read "Zoxide: "
-                                          (mapcar #'car entries)
-                                          nil t)))
-            (if (string-empty-p choice)
-                (user-error "No directory selected")
-              (eshell/cd choice)))))
+      (eshell/cd (apply #'zox-select targets))
     (zox-error (error-message-string err))
     (user-error (error-message-string err))))
 
