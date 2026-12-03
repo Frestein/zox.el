@@ -85,18 +85,23 @@ STDERR is written to the destination file."
     (should (equal (zox-paths) '("/a/" "/b/")))))
 
 (ert-deftest zox-test-select-shows-scores ()
-  (let ((annotation nil))
+  (let ((annotation nil)
+        (sort-function nil))
     (cl-letf (((symbol-function 'zox-query)
                (lambda (&rest _) '(("/a" . "2.0") ("/b" . "1.0"))))
               ((symbol-function 'completing-read)
                (lambda (_prompt _table &rest _)
                  (setq annotation
                        (plist-get completion-extra-properties
-                                  :annotation-function))
+                                  :annotation-function)
+                       sort-function
+                       (plist-get completion-extra-properties
+                                  :display-sort-function))
                  "/a")))
       (should (string= (zox-select) "/a/")))
     (should (functionp annotation))
-    (should (string-match-p "2\\.0" (funcall annotation "/a")))))
+    (should (string-match-p "2\\.0" (funcall annotation "/a")))
+    (should (eq sort-function #'identity))))
 
 (ert-deftest zox-test-select-cancel ()
   (cl-letf (((symbol-function 'zox-query)
