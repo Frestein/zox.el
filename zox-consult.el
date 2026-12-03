@@ -5,7 +5,7 @@
 ;; Author: Frestein
 ;; Maintainer: Frestein
 ;; Version: 1.0.0
-;; Package-Requires: ((emacs "27.1"))
+;; Package-Requires: ((emacs "27.1") (consult-dir "1.0"))
 ;; Keywords: convenience matching
 ;; URL: https://codeberg.org/Frestein/zox.el
 
@@ -30,8 +30,7 @@
 ;;; Code:
 
 (require 'zox)
-
-(defvar consult-dir-sources)
+(require 'consult-dir)
 
 (defvar zox-consult--source
   `(:name "Zoxide"
