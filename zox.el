@@ -33,6 +33,10 @@
 
 ;;; Code:
 
+(require 'subr-x)
+
+(define-error 'zox-error "Zoxide error")
+
 (defgroup zox nil
   "Find files and open directories with zoxide."
   :group 'convenience)
@@ -53,13 +57,6 @@ counsel, or to `dired' to open a directory instead of a file."
   :type 'function
   :group 'zox)
 
-(defcustom zox-travel-callback-function #'find-file
-  "The callback function for the target path in `zox-travel'.
-Unlike `zox-find-file-function', this is always called noninteractively with
-the selected path as its first argument."
-  :type 'function
-  :group 'zox)
-
 (defcustom zox-get-path-function
   (lambda (&rest _) default-directory)
   "A function that returns the current path.
@@ -73,15 +70,35 @@ The context is either `add' or `remove'.  The default returns
 ;;;###autoload
 (defun zox-run (async &rest args)
   "Run zoxide with ARGS.
-If ASYNC is non-nil, run the command asynchronously.  Otherwise return its
-standard output as a string."
+
+If ASYNC is non-nil, start the process in the background and return it.
+Otherwise return the standard output without trailing newlines.  On a
+nonzero exit status signal `zox-error' with the standard error output and
+also append it to the buffer `*zox*'."
   (if async
       (apply #'start-process "zox" "*zox*" zox-executable args)
-    (with-temp-buffer
-      (if (equal 0 (apply #'call-process zox-executable nil t nil args))
-          (buffer-string)
-        (append-to-buffer "*zox*" (point-min) (point-max))
-        (warn "Zoxide error.  See buffer *zox* for more details.")))))
+    (let ((stderr-file (make-temp-file "zox-stderr-")))
+      (unwind-protect
+          (with-temp-buffer
+            (let ((status (apply #'call-process zox-executable nil
+                                 (list t stderr-file) nil args)))
+              (if (zerop status)
+                  (string-trim-right (buffer-string))
+                (let ((message (string-trim
+                                (with-temp-buffer
+                                  (insert-file-contents stderr-file)
+                                  (buffer-string)))))
+                  (with-current-buffer (get-buffer-create "*zox*")
+                    (goto-char (point-max))
+                    (unless (bobp)
+                      (insert "\n"))
+                    (insert message))
+                  (signal 'zox-error
+                          (list (if (string-empty-p message)
+                                    (format "zoxide exited with status %s"
+                                            status)
+                                  message)))))))
+        (delete-file stderr-file)))))
 
 ;;;###autoload
 (defun zox-add (&optional path &rest _)
@@ -109,86 +126,74 @@ desired."
   (zox-run t "remove" (expand-file-name path)))
 
 ;;;###autoload
-(defun zox-query-with (query)
-  "Search the zoxide database for QUERY.
-When called interactively, show the results in a buffer.  Otherwise return
-a list of paths."
-  (interactive "squery: ")
-  (let ((results (zox-run nil "query" query)))
-    (if (called-interactively-p 'any)
-        (let ((buf-name "*zox query*"))
-          (when (get-buffer buf-name)
-            (kill-buffer buf-name))
-          (switch-to-buffer-other-window buf-name)
-          (with-current-buffer buf-name
-            (erase-buffer)
-            (insert results)
-            (special-mode)))
-      (remove "" (split-string results "\n")))))
+(defun zox-query (&rest queries)
+  "Return an alist of (PATH . SCORE) matching QUERIES.
+The entries are sorted by score, like the output of `zoxide query -s -l'."
+  (let ((results (apply #'zox-run nil "query" "-s" "-l" queries)))
+    (when results
+      (mapcar
+       (lambda (line)
+         (let ((separator (string-match " " line)))
+           (if separator
+               (cons (substring line (1+ separator))
+                     (string-trim-left (substring line 0 separator)))
+             (cons line nil))))
+       (split-string results "\n" t)))))
 
 ;;;###autoload
-(defun zox-query ()
-  "List all paths in the zoxide database.
-This is equivalent to `(zox-query-with \"-l\")'."
-  (interactive)
-  (if (called-interactively-p 'any)
-      (funcall-interactively #'zox-query-with "-l")
-    (zox-query-with "-l")))
+(defun zox-paths (&rest queries)
+  "Return the paths matching QUERIES, each as a directory."
+  (mapcar (lambda (entry)
+            (file-name-as-directory (car entry)))
+          (apply #'zox-query queries)))
 
 ;;;###autoload
 (defun zox-open-with (query callback &optional noninteractive-p)
   "Search QUERY and run CALLBACK on the selected path.
 
-If NONINTERACTIVE-P is non-nil, CALLBACK is called directly with the selected
-path as its first argument.  This is a helper for commands like
-`zox-find-file'.  For noninteractive use of the query results, call
-`zox-query', filter the paths and pass them to your function manually."
+If QUERY is nil, search the whole database.  With NONINTERACTIVE-P,
+CALLBACK is called directly with the selected path as its first argument.
+Otherwise interactive commands are called via `call-interactively' with
+`default-directory' bound to the selected path."
   (let* ((results (if query
-                      (zox-query-with query)
-                    (zox-query)))
-         (default-directory (completing-read "path: " results nil t)))
+                      (zox-paths query)
+                    (zox-paths)))
+         (default-directory (completing-read "Zoxide: " results nil t)))
+    (unless (and (stringp default-directory)
+                 (not (string-empty-p default-directory)))
+      (user-error "No path selected"))
     (if (and (not noninteractive-p) (commandp callback))
         (call-interactively callback)
       (funcall callback default-directory))))
 
 ;;;###autoload
-(defun zox-find-file-with-query ()
-  "Open a file in a path from zoxide matching a query."
+(defun zox-find-file (&optional query)
+  "Open a file in a path from zoxide, optionally filtered by QUERY."
   (interactive)
-  (let ((query (read-string "query: ")))
-    (zox-open-with query zox-find-file-function)))
+  (zox-open-with query zox-find-file-function))
 
 ;;;###autoload
-(defun zox-find-file ()
-  "Open a file in a path from zoxide."
+(defun zox-cd (&optional query)
+  "Change `default-directory' to a path from zoxide, optionally filtered by QUERY."
   (interactive)
-  (zox-open-with nil zox-find-file-function))
+  (zox-open-with query #'cd t))
 
 ;;;###autoload
-(defun zox-cd-with-query ()
-  "Change the default directory to a path from zoxide matching a query."
+(defun zox-list ()
+  "Show all zoxide paths and their scores in a buffer."
   (interactive)
-  (let ((query (read-string "query: ")))
-    (zox-open-with query #'cd t)))
-
-;;;###autoload
-(defun zox-cd ()
-  "Change the default directory to a path from zoxide."
-  (interactive)
-  (zox-open-with nil #'cd t))
-
-;;;###autoload
-(defun zox-travel ()
-  "Open a path from zoxide with `zox-travel-callback-function'."
-  (interactive)
-  (zox-open-with nil zox-travel-callback-function t))
-
-;;;###autoload
-(defun zox-travel-with-query ()
-  "Like `zox-travel', but match a query first."
-  (interactive)
-  (let ((query (read-string "query: ")))
-    (zox-open-with query zox-travel-callback-function t)))
+  (let ((buffer (get-buffer-create "*zox list*"))
+        (entries (zox-query)))
+    (with-current-buffer buffer
+      (special-mode)
+      (let ((buffer-read-only nil))
+        (erase-buffer)
+        (insert (mapconcat
+                 (lambda (entry)
+                   (format "%s  %s" (or (cdr entry) "-") (car entry)))
+                 entries "\n")))
+      (goto-char (point-min)))
+    (switch-to-buffer-other-window buffer)))
 
 (provide 'zox)
 
