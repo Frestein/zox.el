@@ -33,21 +33,18 @@ Doom Emacs:
 
 * Commands
 
-- =zox-find-file= :: Select a path from zoxide and run =zox-find-file-function= in it.
-- =zox-find-file-with-query= :: Same, but filter the database with a query.
-- =zox-cd= :: Change =default-directory= to a selected path.
-- =zox-cd-with-query= :: Same, with a query.
+- =zox-find-file= :: Select a path from zoxide and run =zox-find-file-function= in it. An optional query filters the database.
+- =zox-cd= :: Change =default-directory= to a selected path. An optional query filters the database.
 - =zox-add= / =zox-remove= :: Add or remove a path in the database.
-- =zox-query= :: List all paths.
-- =zox-query-with= :: List paths matching a query, or show them in a buffer.
-- =zox-travel= / =zox-travel-with-query= :: Call =zox-travel-callback-function= with the selected path.
+- =zox-query= :: Return all paths with their scores as an alist.
+- =zox-paths= :: Return all paths as directories.
+- =zox-list= :: Show all paths with scores in a buffer.
 - =zox-open-with= :: Helper used to build custom commands.
 
 * Customization
 
 - =zox-executable= :: Path to the zoxide binary.
 - =zox-find-file-function= :: Callback used by =zox-find-file=.
-- =zox-travel-callback-function= :: Callback used by the travel commands.
 - =zox-get-path-function= :: Function returning the path for =zox-add= and =zox-remove= when none is given.
 
 * Integrations
