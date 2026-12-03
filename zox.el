@@ -133,10 +133,10 @@ The entries are sorted by score, like the output of `zoxide query -s -l'."
     (when results
       (mapcar
        (lambda (line)
-         (let ((separator (string-match " " line)))
-           (if separator
-               (cons (substring line (1+ separator))
-                     (string-trim-left (substring line 0 separator)))
+         (let ((match (string-match "\\`[[:space:]]*[0-9]+\\.[0-9]+ " line)))
+           (if match
+               (cons (substring line (match-end 0))
+                     (string-trim (substring line 0 (1- (match-end 0)))))
              (cons line nil))))
        (split-string results "\n" t)))))
 
