@@ -55,6 +55,10 @@ The core package has no dependencies beyond Emacs and zoxide. The optional modul
 - =zox-consult.el= :: Adds a =consult-dir= source for zoxide directories. Load it after =consult-dir=.
 - =zox-dired.el= :: Provides =zox-dired-jump=, =zox-dired-add= and =zox-dired-remove= for Dired.
 
+* Testing
+
+Run =make test= to execute the ERT suite. =make check= runs package-lint and checkdoc for every library.
+
 * Credits
 
 zox.el is a fork of zoxide.el by Ruoyu Feng (Vonfry), distributed under the GNU General Public License version 3 or later. The original design and implementation are his; this fork has a different API and scope.
