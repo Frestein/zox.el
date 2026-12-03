@@ -1,0 +1,67 @@
+#+title: zox.el
+#+author: Frestein
+#+description: Find files and open directories with zoxide in Emacs.
+
+zox.el is an Emacs interface to zoxide. It requires the zoxide binary.
+
+* Installation
+
+Classic:
+
+#+begin_src sh
+git clone https://codeberg.org/Frestein/zox.el.git ~/.emacs.d/lisp/zox.el
+#+end_src
+
+#+begin_src elisp
+(add-to-list 'load-path "~/.emacs.d/lisp/zox.el")
+(require 'zox)
+#+end_src
+
+straight.el:
+
+#+begin_src elisp
+(use-package zox
+  :straight (zox :type git :host codeberg :repo "Frestein/zox.el"))
+#+end_src
+
+Doom Emacs:
+
+#+begin_src elisp
+;; packages.el
+(package! zox :recipe (:host codeberg :repo "Frestein/zox.el"))
+#+end_src
+
+* Commands
+
+- =zox-find-file= :: Select a path from zoxide and run =zox-find-file-function= in it.
+- =zox-find-file-with-query= :: Same, but filter the database with a query.
+- =zox-cd= :: Change =default-directory= to a selected path.
+- =zox-cd-with-query= :: Same, with a query.
+- =zox-add= / =zox-remove= :: Add or remove a path in the database.
+- =zox-query= :: List all paths.
+- =zox-query-with= :: List paths matching a query, or show them in a buffer.
+- =zox-travel= / =zox-travel-with-query= :: Call =zox-travel-callback-function= with the selected path.
+- =zox-open-with= :: Helper used to build custom commands.
+
+* Customization
+
+- =zox-executable= :: Path to the zoxide binary.
+- =zox-find-file-function= :: Callback used by =zox-find-file=.
+- =zox-travel-callback-function= :: Callback used by the travel commands.
+- =zox-get-path-function= :: Function returning the path for =zox-add= and =zox-remove= when none is given.
+
+* Integrations
+
+The core package has no dependencies beyond Emacs and zoxide. Optional integration files are planned as separate libraries:
+
+- =zox-eshell.el= :: =eshell/z=, =eshell/zi= and completion.
+- =zox-consult.el= :: A =consult-dir= source for zoxide directories.
+- =zox-dired.el= :: Jump, add and remove directories from dired.
+
+* Credits
+
+zox.el is a fork of zoxide.el by Ruoyu Feng (Vonfry), distributed under the GNU General Public License version 3 or later. The original design and implementation are his; this fork has a different API and scope.
+
+* License
+
+GNU General Public License version 3 or later. See [[file:LICENSE][LICENSE]].

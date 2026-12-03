@@ -1,5 +1,7 @@
+;;; -*- lexical-binding: t; -*-
+
 (require 'xdg)
-(setq ci-dir (getenv "CI_PROJECT_DIR")
+(setq ci-dir (or (getenv "CI_PROJECT_DIR") default-directory)
       build-dir (expand-file-name ".build" ci-dir)
       cache-dir (xdg-cache-home))
 
@@ -13,3 +15,5 @@
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
 (package-initialize)
 (package-refresh-contents)
+(unless (package-installed-p 'package-lint)
+  (package-install 'package-lint))

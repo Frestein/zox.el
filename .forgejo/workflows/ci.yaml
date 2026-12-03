@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: docker
+    container:
+      image: alpine:3.21
+    steps:
+      - name: Check out the repository
+        uses: https://code.forgejo.org/actions/checkout@v4
+      - name: Install dependencies
+        run: apk add --no-cache emacs-nox make
+      - name: Run checks
+        run: make check

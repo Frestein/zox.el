@@ -1,7 +1,7 @@
 EMACS ?= emacs
 BATCH := $(EMACS) $(EFLAGS) -batch -q -no-site-file -L .
 
-all: zoxide.elc
+all: zox.elc
 
 clean:
 	$(RM) *.elc
@@ -9,7 +9,12 @@ clean:
 %.elc: %.el
 	$(BATCH) --eval '(byte-compile-file "$<")'
 
-check: check.zoxide
+check: check.zox
 
 check.%: %.el
 	$(BATCH) "$<" -l ".ci/check.el"
+
+test:
+	$(BATCH) -l "test/zox-tests.el" -f ert-run-tests-batch-and-exit
+
+.PHONY: all clean check test
