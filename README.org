@@ -49,11 +49,11 @@ Doom Emacs:
 
 * Integrations
 
-The core package has no dependencies beyond Emacs and zoxide. Optional integration files are planned as separate libraries:
+The core package has no dependencies beyond Emacs and zoxide. The optional modules are separate libraries:
 
-- =zox-eshell.el= :: =eshell/z=, =eshell/zi= and completion.
-- =zox-consult.el= :: A =consult-dir= source for zoxide directories.
-- =zox-dired.el= :: Jump, add and remove directories from dired.
+- =zox-eshell.el= :: Provides =eshell/z=, =eshell/zi= and completion for =z=. Directory changes are recorded in zoxide automatically. Load it after Eshell.
+- =zox-consult.el= :: Adds a =consult-dir= source for zoxide directories. Load it after =consult-dir=.
+- =zox-dired.el= :: Provides =zox-dired-jump=, =zox-dired-add= and =zox-dired-remove= for Dired.
 
 * Credits
 
