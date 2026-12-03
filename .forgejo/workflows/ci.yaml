@@ -18,3 +18,5 @@ jobs:
         run: apk add --no-cache emacs-nox make
       - name: Run checks
         run: make check
+      - name: Run tests
+        run: make test
