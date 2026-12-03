@@ -9,14 +9,14 @@ clean:
 	$(RM) *.elc
 
 %.elc: %.el
-	$(BATCH) --eval '(byte-compile-file "$<")'
+	$(BATCH) -l ".ci/deps.el" --eval '(byte-compile-file "$<")'
 
 check: $(SOURCES:%.el=check.%)
 
 check.%: %.el
-	$(BATCH) "$<" -l ".ci/check.el"
+	$(BATCH) -l ".ci/deps.el" "$<" -l ".ci/check.el"
 
-test:
+test: clean
 	$(BATCH) -l "test/zox-tests.el" -f ert-run-tests-batch-and-exit
 
 .PHONY: all clean check test
