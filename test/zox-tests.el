@@ -1,0 +1,179 @@
+;;; zox-tests.el --- Tests for zox -*- lexical-binding: t; -*-
+
+;; Copyright (C) 2026 Frestein
+
+;; Author: Frestein
+;; Version: 1.0.0
+;; Package-Requires: ((emacs "27.1"))
+
+;; This program is free software: you can redistribute it and/or modify
+;; it under the terms of the GNU General Public License as published by
+;; the Free Software Foundation, either version 3 of the License, or any
+;; later version.
+
+;; This program is distributed in the hope that it will be useful,
+;; but WITHOUT ANY WARRANTY; without even the implied warranty of
+;; MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+;; GNU General Public License for more details.
+
+;; You should have received a copy of the GNU General Public License
+;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+;;; Commentary:
+
+;; ERT tests for the zox core and its integration modules.
+
+;;; Code:
+
+(require 'ert)
+(require 'cl-lib)
+(require 'zox)
+(require 'zox-eshell)
+
+(defvar consult-dir-sources nil)
+(provide 'consult-dir)
+(require 'zox-consult)
+(require 'zox-dired)
+
+(defvar zox-test--call-args nil
+  "Command arguments captured by the mocked `call-process'.")
+
+(defmacro zox-test--with-call-process (status stdout stderr &rest body)
+  "Run BODY with `call-process' mocked.
+STATUS is its return value, STDOUT is inserted into the current buffer and
+STDERR is written to the destination file."
+  (declare (indent 3))
+  `(cl-letf (((symbol-function 'call-process)
+              (lambda (_program _infile destination _display &rest args)
+                (setq zox-test--call-args args)
+                (insert ,stdout)
+                (when ,stderr
+                  (with-temp-file (nth 1 destination)
+                    (insert ,stderr)))
+                ,status)))
+     ,@body))
+
+(ert-deftest zox-test-run-success ()
+  (let ((zox-test--call-args nil))
+    (zox-test--with-call-process 0 "one\ntwo\n" nil
+      (should (string= (zox-run nil "query" "-l") "one\ntwo"))
+      (should (equal zox-test--call-args '("query" "-l"))))))
+
+(ert-deftest zox-test-run-error ()
+  (when (get-buffer "*zox*")
+    (kill-buffer "*zox*"))
+  (zox-test--with-call-process 1 "" "boom\n"
+    (should-error (zox-run nil "query") :type 'zox-error)
+    (should (string= (with-current-buffer "*zox*" (buffer-string)) "boom"))))
+
+(ert-deftest zox-test-query-parses-scores ()
+  (cl-letf (((symbol-function 'zox-run)
+             (lambda (&rest _)
+               "  12.3 /foo/bar\n   4.0 /a/b  c\n   1.0 /x\ty\n")))
+    (should (equal (zox-query)
+                   '(("/foo/bar" . "12.3")
+                     ("/a/b  c" . "4.0")
+                     ("/x\ty" . "1.0"))))))
+
+(ert-deftest zox-test-query-empty ()
+  (cl-letf (((symbol-function 'zox-run) (lambda (&rest _) "")))
+    (should (null (zox-query)))))
+
+(ert-deftest zox-test-paths ()
+  (cl-letf (((symbol-function 'zox-query)
+             (lambda (&rest _) '(("/a" . "1.0") ("/b/" . "2.0")))))
+    (should (equal (zox-paths) '("/a/" "/b/")))))
+
+(ert-deftest zox-test-open-with-callback ()
+  (let ((result nil))
+    (cl-letf (((symbol-function 'zox-paths)
+               (lambda (&rest _) '("/a/" "/b/")))
+              ((symbol-function 'completing-read)
+               (lambda (&rest _) "/b/")))
+      (zox-open-with nil
+                     (lambda (dir)
+                       (setq result (list dir default-directory)))
+                     t))
+    (should (equal result '("/b/" "/b/")))))
+
+(ert-deftest zox-test-open-with-cancel ()
+  (cl-letf (((symbol-function 'zox-paths) (lambda (&rest _) '("/a/")))
+            ((symbol-function 'completing-read) (lambda (&rest _) "")))
+    (should-error (zox-open-with nil #'ignore t) :type 'user-error)))
+
+(ert-deftest zox-test-eshell-z-no-arguments ()
+  (let ((target nil)
+        (process-environment (copy-sequence process-environment)))
+    (setenv "HOME" "/home/test")
+    (cl-letf (((symbol-function 'eshell/cd)
+               (lambda (dir) (setq target dir))))
+      (eshell/z))
+    (should (equal target "/home/test"))))
+
+(ert-deftest zox-test-eshell-z-dash ()
+  (let ((target nil))
+    (cl-letf (((symbol-function 'eshell/cd)
+               (lambda (dir) (setq target dir))))
+      (eshell/z "-"))
+    (should (equal target "-"))))
+
+(ert-deftest zox-test-eshell-z-existing-directory ()
+  (let ((target nil))
+    (cl-letf (((symbol-function 'eshell/cd)
+               (lambda (dir) (setq target dir))))
+      (eshell/z "/tmp"))
+    (should (equal target "/tmp"))))
+
+(ert-deftest zox-test-eshell-z-query ()
+  (let ((target nil)
+        (seen nil))
+    (cl-letf (((symbol-function 'eshell/cd)
+               (lambda (dir) (setq target dir)))
+              ((symbol-function 'zox-paths)
+               (lambda (&rest args) (setq seen args) '("/best/"))))
+      (eshell/z "foo"))
+    (should (equal target "/best/"))
+    (should (equal (car seen) "--exclude"))))
+
+(ert-deftest zox-test-eshell-z-no-match ()
+  (cl-letf (((symbol-function 'zox-paths) (lambda (&rest _) nil)))
+    (should (string= (eshell/z "foo")
+                     "Zoxide: no match found for foo"))))
+
+(ert-deftest zox-test-consult-source ()
+  (should (equal (plist-get zox-consult--source :name) "Zoxide"))
+  (should (eq (plist-get zox-consult--source :items) #'zox-paths))
+  (should (memq 'zox-consult--source consult-dir-sources)))
+
+(ert-deftest zox-test-dired-add ()
+  (let ((called nil))
+    (cl-letf (((symbol-function 'zox-add)
+               (lambda (path) (setq called path))))
+      (let ((default-directory "/tmp/dir/"))
+        (zox-dired-add)))
+    (should (equal called "/tmp/dir/"))))
+
+(ert-deftest zox-test-dired-remove ()
+  (let ((called nil))
+    (cl-letf (((symbol-function 'zox-remove)
+               (lambda (path) (setq called path))))
+      (let ((default-directory "/tmp/dir/"))
+        (zox-dired-remove)))
+    (should (equal called "/tmp/dir/"))))
+
+(ert-deftest zox-test-dired-jump ()
+  (let ((query-seen nil)
+        (dir-seen nil))
+    (cl-letf (((symbol-function 'zox-open-with)
+               (lambda (query callback _noninteractive-p)
+                 (setq query-seen query)
+                 (funcall callback "/tmp/dir/")))
+              ((symbol-function 'dired)
+               (lambda (dir) (setq dir-seen dir))))
+      (zox-dired-jump "foo"))
+    (should (equal query-seen "foo"))
+    (should (equal dir-seen "/tmp/dir/"))))
+
+(provide 'zox-tests)
+
+;;; zox-tests.el ends here
