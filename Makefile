@@ -1,7 +1,9 @@
 EMACS ?= emacs
 BATCH := $(EMACS) $(EFLAGS) -batch -q -no-site-file -L .
 
-all: zox.elc
+SOURCES := zox.el zox-eshell.el zox-consult.el zox-dired.el
+
+all: $(SOURCES:.el=.elc)
 
 clean:
 	$(RM) *.elc
@@ -9,7 +11,7 @@ clean:
 %.elc: %.el
 	$(BATCH) --eval '(byte-compile-file "$<")'
 
-check: check.zox
+check: $(SOURCES:%.el=check.%)
 
 check.%: %.el
 	$(BATCH) "$<" -l ".ci/check.el"
