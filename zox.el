@@ -163,7 +163,7 @@ The completion order follows the score order from `zox-query'."
                (concat
                 (propertize " " 'display `(space :align-to (+ left ,col)))
                 (or (cdr (assoc candidate entries)) "")))
-            :display-sort-function #'identity))
+            :display-sort-function ,#'identity))
          (choice (completing-read "Zoxide: " paths nil t)))
     (if (string-empty-p choice)
         (user-error "No path selected")
