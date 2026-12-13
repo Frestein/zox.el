@@ -84,17 +84,18 @@ query zoxide and use the best match."
 ;;;###autoload
 (defun pcomplete/z ()
   "Completion for `eshell/z'."
-  (let* ((args (cdr pcomplete-args))
-         (matches (and (cdr args)
-                       (zerop (length pcomplete-stub))
-                       (condition-case nil
-                           (apply #'zox-paths "--exclude"
-                                  (directory-file-name default-directory)
-                                  (butlast args))
-                         (error nil)))))
+  (while (< pcomplete-index pcomplete-last)
+    (pcomplete-here nil))
+  (let ((args (cdr pcomplete-args)))
     (cond
-     (matches
-      (pcomplete-here matches))
+     ((and (cdr args)
+           (zerop (length pcomplete-stub)))
+      (pcomplete-here
+       (condition-case nil
+           (apply #'zox-paths "--exclude"
+                  (directory-file-name default-directory)
+                  (butlast args))
+         (error nil))))
      ((null (cdr args))
       (pcomplete-here (pcomplete-dirs))))))
 

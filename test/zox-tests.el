@@ -200,6 +200,21 @@ STDERR is written to the destination file."
     (should (equal queries '("foo")))
     (should (equal target "/chosen/"))))
 
+(ert-deftest zox-test-pcomplete-z-uses-zoxide ()
+  (let ((seen nil))
+    (cl-letf (((symbol-function 'zox-paths)
+               (lambda (&rest args)
+                 (setq seen args)
+                 '("/zox/one/" "/zox/two/"))))
+      (with-temp-buffer
+        (eshell-mode)
+        (setq default-directory "/tmp/")
+        (insert "z foo ")
+        (goto-char (point-max))
+        (should (equal (pcomplete-completions)
+                       '("/zox/one/" "/zox/two/")))
+        (should (equal seen '("--exclude" "/tmp" "foo")))))))
+
 (ert-deftest zox-test-consult-source ()
   (should (equal (plist-get zox-consult--source :name) "Zoxide"))
   (should (eq (plist-get zox-consult--source :items) #'zox-paths))
