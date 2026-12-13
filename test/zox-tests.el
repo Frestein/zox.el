@@ -55,7 +55,8 @@ STDERR is written to the destination file."
      ,@body))
 
 (ert-deftest zox-test-run-success ()
-  (let ((zox-test--call-args nil))
+  (let ((zox-executable "sh")
+        (zox-test--call-args nil))
     (zox-test--with-call-process 0 "one\ntwo\n" nil
       (should (string= (zox-run nil "query" "-l") "one\ntwo"))
       (should (equal zox-test--call-args '("query" "-l"))))))
@@ -63,9 +64,38 @@ STDERR is written to the destination file."
 (ert-deftest zox-test-run-error ()
   (when (get-buffer "*zox*")
     (kill-buffer "*zox*"))
-  (zox-test--with-call-process 1 "" "boom\n"
-    (should-error (zox-run nil "query") :type 'zox-error)
-    (should (string= (with-current-buffer "*zox*" (buffer-string)) "boom"))))
+  (let ((zox-executable "sh"))
+    (zox-test--with-call-process 1 "" "boom\n"
+      (should-error (zox-run nil "query") :type 'zox-error)
+      (should (string= (with-current-buffer "*zox*" (buffer-string)) "boom")))))
+
+(ert-deftest zox-test-run-signaled-status ()
+  (let ((zox-executable "sh"))
+    (cl-letf (((symbol-function 'call-process)
+               (lambda (&rest _) "killed\n")))
+      (should-error (zox-run nil "query") :type 'zox-error))))
+
+(ert-deftest zox-test-run-missing-executable ()
+  (let ((zox-executable nil))
+    (should-error (zox-run nil "query") :type 'user-error))
+  (let ((zox-executable "/nonexistent/zoxide"))
+    (should-error (zox-run nil "query") :type 'user-error)))
+
+(ert-deftest zox-test-run-async-missing-executable ()
+  (let ((zox-executable nil)
+        (called nil))
+    (cl-letf (((symbol-function 'start-process)
+               (lambda (&rest _) (setq called t))))
+      (should-error (zox-run t "add" "/tmp") :type 'user-error)
+      (should-not called))))
+
+(ert-deftest zox-test-query-preserves-trailing-whitespace ()
+  (let ((zox-executable "sh"))
+    (cl-letf (((symbol-function 'call-process)
+               (lambda (&rest _)
+                 (insert "  12.3 /tmp/trailing \n")
+                 0)))
+      (should (equal (zox-query) '(("/tmp/trailing " . "12.3")))))))
 
 (ert-deftest zox-test-query-parses-scores ()
   (cl-letf (((symbol-function 'zox-run)

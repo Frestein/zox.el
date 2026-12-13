@@ -43,7 +43,7 @@
   "Find files and open directories with zoxide."
   :group 'convenience)
 
-(defcustom zox-executable (executable-find "zoxide")
+(defcustom zox-executable (or (executable-find "zoxide") "zoxide")
   "The zoxide executable."
   :type 'string
   :group 'zox)
@@ -76,7 +76,12 @@ The context is either `add' or `remove'.  The default returns
 If ASYNC is non-nil, start the process in the background and return it.
 Otherwise return the standard output without trailing newlines.  On a
 nonzero exit status signal `zox-error' with the standard error output and
-also append it to the buffer `*zox*'."
+also append it to the buffer `*zox*'.  If the executable cannot be found,
+signal `user-error'."
+  (unless zox-executable
+    (user-error "zoxide executable is not set; set `zox-executable`"))
+  (unless (executable-find zox-executable)
+    (user-error "zoxide executable not found: %s" zox-executable))
   (if async
       (apply #'start-process "zox" "*zox*" zox-executable args)
     (let ((stderr-file (make-temp-file "zox-stderr-")))
@@ -84,22 +89,25 @@ also append it to the buffer `*zox*'."
           (with-temp-buffer
             (let ((status (apply #'call-process zox-executable nil
                                  (list t stderr-file) nil args)))
-              (if (zerop status)
-                  (string-trim-right (buffer-string))
-                (let ((message (string-trim
-                                (with-temp-buffer
-                                  (insert-file-contents stderr-file)
-                                  (buffer-string)))))
+              (if (and (integerp status) (zerop status))
+                  (string-trim-right (buffer-string) "\n+")
+                (let ((error-message
+                       (string-trim
+                        (with-temp-buffer
+                          (insert-file-contents stderr-file)
+                          (buffer-string)))))
                   (with-current-buffer (get-buffer-create "*zox*")
                     (goto-char (point-max))
                     (unless (bobp)
                       (insert "\n"))
-                    (insert message))
+                    (insert error-message))
                   (signal 'zox-error
-                          (list (if (string-empty-p message)
+                          (list (if (string-empty-p error-message)
                                     (format "zoxide exited with status %s"
-                                            status)
-                                  message)))))))
+                                            (if (stringp status)
+                                                (string-trim status)
+                                              status))
+                                  error-message)))))))
         (delete-file stderr-file)))))
 
 ;;;###autoload
