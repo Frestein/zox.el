@@ -3,3 +3,5 @@
 *.elc
 .dir-locals.el
 /.build/
+__pycache__/
+*.pyc

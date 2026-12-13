@@ -13,7 +13,7 @@ jobs:
       image: alpine:3.21
     steps:
       - name: Install dependencies
-        run: apk add --no-cache nodejs emacs-nox make
+        run: apk add --no-cache nodejs emacs-nox make python3
       - name: Check out the repository
         uses: https://code.forgejo.org/actions/checkout@v4
       - name: Run checks
