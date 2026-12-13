@@ -43,6 +43,8 @@ Doom Emacs:
 - =zox-open-with= :: Helper used to build custom commands.
 
 Commands that select a path show zoxide scores and keep the score order.
+For `zox-find-file', `zox-cd', and `zox-dired-jump', a prefix argument
+prompts for a zoxide query; without it, the whole database is used.
 
 * Customization
 

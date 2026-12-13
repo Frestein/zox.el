@@ -34,8 +34,11 @@
 
 ;;;###autoload
 (defun zox-dired-jump (&optional query)
-  "Open Dired in a directory from zoxide, optionally filtered by QUERY."
-  (interactive)
+  "Open Dired in a directory from zoxide, optionally filtered by QUERY.
+With a prefix argument, prompt for QUERY."
+  (interactive
+   (list (when current-prefix-arg
+           (read-string "Zoxide query: "))))
   (dired (apply #'zox-select (if query (list query) nil))))
 
 ;;;###autoload

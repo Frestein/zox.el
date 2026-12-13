@@ -205,14 +205,20 @@ Otherwise interactive commands are called via `call-interactively' with
 
 ;;;###autoload
 (defun zox-find-file (&optional query)
-  "Open a file in a path from zoxide, optionally filtered by QUERY."
-  (interactive)
+  "Open a file in a path from zoxide, optionally filtered by QUERY.
+With a prefix argument, prompt for QUERY."
+  (interactive
+   (list (when current-prefix-arg
+           (read-string "Zoxide query: "))))
   (zox-open-with query zox-find-file-function))
 
 ;;;###autoload
 (defun zox-cd (&optional query)
-  "Change `default-directory' to a path from zoxide, optionally filtered by QUERY."
-  (interactive)
+  "Change `default-directory' to a path from zoxide, optionally filtered by QUERY.
+With a prefix argument, prompt for QUERY."
+  (interactive
+   (list (when current-prefix-arg
+           (read-string "Zoxide query: "))))
   (zox-open-with query #'cd t))
 
 ;;;###autoload
