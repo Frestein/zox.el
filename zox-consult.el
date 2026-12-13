@@ -5,7 +5,7 @@
 
 ;; Author: Frestein
 ;; Maintainer: Frestein
-;; Version: 1.0.0
+;; Version: 1.1.0
 ;; Package-Requires: ((emacs "27.1") (consult-dir "0.2"))
 ;; Keywords: convenience matching
 ;; URL: https://codeberg.org/Frestein/zox.el

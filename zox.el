@@ -8,7 +8,7 @@
 ;; Maintainer: Frestein
 ;; Original author: Ruoyu Feng <emacs@vonfry.name>
 ;; Created: 23 Jun 2021
-;; Version: 1.0.0
+;; Version: 1.1.0
 ;; Package-Requires: ((emacs "27.1"))
 ;; Keywords: convenience matching files
 ;; URL: https://codeberg.org/Frestein/zox.el

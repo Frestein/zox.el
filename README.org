@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-#+title: zox.el
-#+author: Frestein
+#+license: GPL-3.0-or-later
+#+title: 🧭 zox.el
 #+description: Find files and open directories with zoxide in Emacs.
+#+author: Frestein
+#+email: fresteinart@gmail.com
 
 zox.el is an Emacs interface to zoxide. It requires the zoxide binary.
 
@@ -66,8 +68,8 @@ Run =make test= to execute the ERT suite. =make check= runs package-lint and che
 
 * Credits
 
-zox.el is a fork of zoxide.el by Ruoyu Feng (Vonfry), distributed under the GNU General Public License version 3 or later. The original design and implementation are his; this fork has a different API and scope.
+zox.el is a fork of [[https://git.sr.ht/~vonfry/zoxide.el][zoxide.el]] by Ruoyu Feng (Vonfry). The original design and implementation are his; this fork has a different API and scope.
 
 * License
 
-This project is distributed under the GNU General Public License v3.0 or later. See the LICENSE file for details.
+This project is distributed under the GNU General Public License v3.0 or later. See the [[file:LICENSE][LICENSE]] file for details.
