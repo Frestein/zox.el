@@ -33,11 +33,11 @@
 (require 'em-dirs)
 (require 'pcomplete)
 
-(defun zox-eshell--add-to-database (path)
-  "Add PATH to the zoxide database."
-  (zox-add path))
+(defun zox-eshell--add-current-directory ()
+  "Add the current Eshell directory to the zoxide database."
+  (zox-add default-directory))
 
-(advice-add 'eshell-add-to-dir-ring :after #'zox-eshell--add-to-database)
+(add-hook 'eshell-directory-change-hook #'zox-eshell--add-current-directory)
 
 ;;;###autoload
 (defun eshell/zi (&rest targets)

@@ -139,6 +139,17 @@ STDERR is written to the destination file."
       (zox-cd))
     (should (equal default-directory "/home/"))))
 
+(ert-deftest zox-test-eshell-directory-change-adds-new-directory ()
+  (let ((added nil))
+    (cl-letf (((symbol-function 'zox-add)
+               (lambda (path &rest _) (setq added path))))
+      (with-temp-buffer
+        (eshell-mode)
+        (setq default-directory "/tmp/")
+        (eshell/cd "/")
+        (should (equal default-directory "/"))
+        (should (equal added "/"))))))
+
 (ert-deftest zox-test-eshell-z-no-arguments ()
   (let ((target nil)
         (process-environment (copy-sequence process-environment)))
