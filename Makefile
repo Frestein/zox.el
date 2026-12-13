@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 EMACS ?= emacs
 PYTHON ?= python3
 BATCH := $(EMACS) $(EFLAGS) -batch -q -no-site-file -L .

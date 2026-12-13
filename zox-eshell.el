@@ -1,6 +1,7 @@
 ;;; zox-eshell.el --- Eshell integration for zox -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026 Frestein
+;; SPDX-License-Identifier: GPL-3.0-or-later
 
 ;; Author: Frestein
 ;; Maintainer: Frestein

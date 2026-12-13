@@ -1,6 +1,7 @@
 ;;; zox-tests.el --- Tests for zox -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026 Frestein
+;; SPDX-License-Identifier: GPL-3.0-or-later
 
 ;; Author: Frestein
 ;; Version: 1.0.0

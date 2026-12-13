@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 #+title: zox.el
 #+author: Frestein
 #+description: Find files and open directories with zoxide in Emacs.
@@ -67,4 +68,4 @@ zox.el is a fork of zoxide.el by Ruoyu Feng (Vonfry), distributed under the GNU 
 
 * License
 
-GNU General Public License version 3 or later. See [[file:LICENSE][LICENSE]].
+This project is distributed under the GNU General Public License v3.0 or later. See the LICENSE file for details.

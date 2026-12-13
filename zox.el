@@ -2,6 +2,7 @@
 
 ;; Copyright (C) 2021 Ruoyu Feng
 ;; Copyright (C) 2026 Frestein
+;; SPDX-License-Identifier: GPL-3.0-or-later
 
 ;; Author: Frestein
 ;; Maintainer: Frestein

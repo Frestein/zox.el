@@ -1,4 +1,5 @@
 ;;; -*- lexical-binding: t; -*-
+;; SPDX-License-Identifier: GPL-3.0-or-later
 
 (require 'xdg)
 (setq ci-dir (or (getenv "CI_PROJECT_DIR") default-directory)
