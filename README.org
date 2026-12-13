@@ -1,51 +1,79 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #+license: GPL-3.0-or-later
-#+title: 🧭 zox.el
+#+options: toc:nil
 #+description: Find files and open directories with zoxide in Emacs.
+#+title: 🧭 zox.el
 #+author: Frestein
 #+email: fresteinart@gmail.com
 
-zox.el is an Emacs interface to zoxide. It requires the zoxide binary.
+Bring zoxide’s fast directory jumping to Emacs, with completion and your favorite integrations!
 
 * Installation
 
-Classic:
+Install [[https://github.com/ajeetdsouza/zoxide][zoxide]] first and make sure the =zoxide= executable is on =exec-path=.
 
-#+begin_src sh
-git clone https://codeberg.org/Frestein/zox.el.git ~/.emacs.d/lisp/zox.el
-#+end_src
-
-#+begin_src elisp
-(add-to-list 'load-path "~/.emacs.d/lisp/zox.el")
-(require 'zox)
-#+end_src
-
-straight.el:
+** Elpaca
 
 #+begin_src elisp
 (use-package zox
-  :straight (zox :type git :host codeberg :repo "Frestein/zox.el"))
+  :ensure (:host codeberg :repo "Frestein/zox.el"))
 #+end_src
 
-Doom Emacs:
+** package.el
+
+#+begin_src elisp
+(package-vc-install "https://codeberg.org/Frestein/zox.el"
+                    nil nil 'zox)
+
+(with-eval-after-load 'eshell
+  (require 'zox-eshell))
+(with-eval-after-load 'dired
+  (require 'zox-dired))
+#+end_src
+
+** straight.el
+
+#+begin_src elisp
+(use-package zox
+  :straight (zox :type git :host codeberg :repo "Frestein/zox.el")
+  :config
+  (require 'zox-eshell)
+  (require 'zox-dired))
+#+end_src
+
+** Doom Emacs
 
 #+begin_src elisp
 ;; packages.el
 (package! zox :recipe (:host codeberg :repo "Frestein/zox.el"))
 #+end_src
 
+** Manual
+
+#+begin_src sh
+git clone https://codeberg.org/Frestein/zox.el.git "${XDG_CONFIG_HOME:-$HOME/.config}/emacs/lisp/zox"
+#+end_src
+
+#+begin_src elisp
+(add-to-list 'load-path
+             (expand-file-name "emacs/lisp/zox"
+                               (or (getenv "XDG_CONFIG_HOME")
+                                   "~/.config")))
+(require 'zox)
+#+end_src
+
 * Commands
 
 - =zox-find-file= :: Select a path from zoxide and run =zox-find-file-function= in it. An optional query filters the database.
 - =zox-cd= :: Change =default-directory= to a selected path. An optional query filters the database.
-- =zox-add= / =zox-remove= :: Add or remove a path in the database.
+- =zox-add= / =zox-remove= :: Add or remove a path in the database. They run asynchronously.
 - =zox-query= :: Return all paths with their scores as an alist.
 - =zox-paths= :: Return all paths as directories.
 - =zox-list= :: Show all paths with scores in a buffer.
 - =zox-open-with= :: Helper used to build custom commands.
 
 Commands that select a path show zoxide scores and keep the score order.
-For `zox-find-file', `zox-cd', and `zox-dired-jump', a prefix argument
+For =zox-find-file=, =zox-cd=, and =zox-dired-jump=, a prefix argument
 prompts for a zoxide query; without it, the whole database is used.
 
 * Customization
@@ -58,17 +86,19 @@ prompts for a zoxide query; without it, the whole database is used.
 
 The core package has no dependencies beyond Emacs and zoxide. The optional modules are separate libraries:
 
-- =zox-eshell.el= :: Provides =eshell/z=, =eshell/zi= and completion for =z=. Directory changes are recorded in zoxide automatically. Load it after Eshell.
-- =zox-consult.el= :: Adds a =consult-dir= source for zoxide directories. Load it after =consult-dir=.
+- =zox-eshell.el= :: Provides =eshell/z=, =eshell/zi= and completion for =z=. Directory changes are recorded in zoxide automatically.
+- =zox-consult.el= :: Adds a =consult-dir= source for zoxide directories.
 - =zox-dired.el= :: Provides =zox-dired-jump=, =zox-dired-add= and =zox-dired-remove= for Dired.
 
 * Testing
 
-Run =make test= to execute the ERT suite. =make check= runs package-lint and checkdoc for every library.
+Run =make test= to execute the ERT suite. =make check= byte-compiles the
+libraries, runs package-lint and checkdoc, and tests the commit-message
+checker. Install the Git hooks with =prek install=.
 
 * Credits
 
-zox.el is a fork of [[https://git.sr.ht/~vonfry/zoxide.el][zoxide.el]] by Ruoyu Feng (Vonfry). The original design and implementation are his; this fork has a different API and scope.
+zox.el began as a fork of Ruoyu Feng's (Vonfry) [[https://git.sr.ht/~vonfry/zoxide.el][zoxide.el]] and has since diverged in API and scope.
 
 * License
 
