@@ -135,11 +135,12 @@ desired."
     (setq path (funcall zox-get-path-function 'remove)))
   (zox-run t "remove" (expand-file-name path)))
 
-;;;###autoload
-(defun zox-query (&rest queries)
-  "Return an alist of (PATH . SCORE) matching QUERIES.
-The entries are sorted by score, like the output of `zoxide query -s -l'."
-  (let ((results (apply #'zox-run nil "query" "-s" "-l" queries)))
+(defun zox--query (options queries)
+  "Return an alist of (PATH . SCORE) for keyword QUERIES.
+OPTIONS is a list of zoxide query options placed before the `--'
+separator."
+  (let ((results (apply #'zox-run nil "query" "-s" "-l"
+                        (append options (list "--") queries))))
     (when results
       (mapcar
        (lambda (line)
@@ -151,11 +152,21 @@ The entries are sorted by score, like the output of `zoxide query -s -l'."
        (split-string results "\n" t)))))
 
 ;;;###autoload
-(defun zox-paths (&rest queries)
-  "Return the paths matching QUERIES, each as a directory."
+(defun zox-query (&rest queries)
+  "Return an alist of (PATH . SCORE) matching QUERIES.
+The entries are sorted by score, like the output of `zoxide query -s -l'."
+  (zox--query nil queries))
+
+(defun zox--paths (options queries)
+  "Return directory paths for OPTIONS and keyword QUERIES."
   (mapcar (lambda (entry)
             (file-name-as-directory (car entry)))
-          (apply #'zox-query queries)))
+          (zox--query options queries)))
+
+;;;###autoload
+(defun zox-paths (&rest queries)
+  "Return the paths matching QUERIES, each as a directory."
+  (zox--paths nil queries))
 
 ;;;###autoload
 (defun zox-select (&rest queries)

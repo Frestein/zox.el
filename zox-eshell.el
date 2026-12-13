@@ -64,6 +64,10 @@ query zoxide and use the best match."
          ((and (null (cdr targets))
                (equal (car targets) "--"))
           (user-error "Zoxide: missing directory"))
+         ((and (equal (car targets) "--")
+              (cdr targets)
+              (null (cddr targets)))
+          (eshell/cd (cadr targets)))
          ((and (null (cdr targets))
                (file-directory-p (expand-file-name (car targets))))
           (eshell/cd (expand-file-name (car targets))))
@@ -71,9 +75,11 @@ query zoxide and use the best match."
           (let* ((args (if (equal (car targets) "--")
                            (cdr targets)
                          targets))
-                 (candidates (apply #'zox-paths "--exclude"
-                                    (directory-file-name default-directory)
-                                    args)))
+                 (candidates
+                   (zox--paths
+                    (list "--exclude"
+                          (directory-file-name default-directory))
+                    args)))
             (if candidates
                 (eshell/cd (car candidates))
               (user-error "Zoxide: no match found for %s"
@@ -92,9 +98,10 @@ query zoxide and use the best match."
            (zerop (length pcomplete-stub)))
       (pcomplete-here
        (condition-case nil
-           (apply #'zox-paths "--exclude"
-                  (directory-file-name default-directory)
-                  (butlast args))
+           (zox--paths
+            (list "--exclude"
+                  (directory-file-name default-directory))
+            (butlast args))
          (error nil))))
      ((null (cdr args))
       (pcomplete-here (pcomplete-dirs))))))
